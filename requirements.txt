@@ -1,0 +1,17 @@
+# Biblioteca principal — inclui PyTorch, torchvision, Lightning, métricas e PaDiM
+anomalib>=2.3.3
+
+# Dependências do projeto (não cobertas pela anomalib)
+scipy>=1.10.0
+matplotlib>=3.7.0
+tqdm>=4.65.0
+PyYAML>=6.0
+onnxruntime>=1.15.0
+
+# Testes
+pytest>=7.0.0
+pytest-cov>=4.0.0
+
+# Notebooks
+ipykernel
+ipywidgets

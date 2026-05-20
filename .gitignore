@@ -1,0 +1,45 @@
+# Ambiente Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Dados
+data/
+datasets/
+*.tar
+*.tar.xz
+*.zip
+
+# Modelos/Pesos
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.weights
+
+# Resultados
+results/
+outputs/
+runs/
+
+# Logs
+logs/
+wandb/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ONNX/TensorRT
+*.onnx
+*.engine
