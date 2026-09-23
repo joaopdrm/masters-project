@@ -5,6 +5,13 @@ __pycache__/
 .venv/
 venv/
 env/
+*.egg-info/
+/build/
+/dist/
+
+# Clones de repositórios de terceiros (instruções no README)
+/third_party/
+/humanizer/
 
 # Dados
 data/
@@ -32,13 +39,19 @@ wandb/
 # Jupyter
 .ipynb_checkpoints/
 
-# IDEs
+# IDEs e assistentes (configurações locais)
 .vscode/
 .idea/
+/.claude/
+/.continue/
+/CLAUDE.md
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Arquivos temporários do Word
+~$*
 
 # ONNX/TensorRT
 *.onnx
