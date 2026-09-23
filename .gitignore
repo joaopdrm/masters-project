@@ -56,3 +56,6 @@ Thumbs.db
 # ONNX/TensorRT
 *.onnx
 *.engine
+
+# Textos da dissertação e documentos do mestrado (mantidos só na cópia local)
+/descricao/
