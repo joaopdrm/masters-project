@@ -8,6 +8,21 @@ tqdm>=4.65.0
 PyYAML>=6.0
 onnxruntime>=1.15.0
 
+# Baselines de drift (terceiros) — PageHinkley, ADWIN, KSWIN
+# https://github.com/online-ml/river
+river>=0.21.0
+
+# Baseline DriftLens (Greco et al., ICDMW 2024) — NÃO instalável via pip.
+# O pacote oficial no PyPI tem wheel vazia, pin quebrado de matplotlib e bug
+# no setup.py. Use o repositório oficial clonado em third_party/drift-lens/:
+#
+#   git clone https://github.com/grecosalvatore/drift-lens third_party/drift-lens
+#   cd third_party/drift-lens && git checkout 0b7b943
+#
+# O script `baseline_driftlens.py` faz `sys.path.insert` para carregá-lo
+# diretamente do clone, sem instalação. Dependências runtime do DriftLens
+# (numpy, scipy, scikit-learn) ja sao trazidas por anomalib + scipy acima.
+
 # Testes
 pytest>=7.0.0
 pytest-cov>=4.0.0
