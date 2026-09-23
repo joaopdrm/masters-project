@@ -91,7 +91,7 @@ def embed(extractor: FeatureExtractor, x: torch.Tensor) -> np.ndarray:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--category", default="bottle")
-    ap.add_argument("--data_root", default="data/mvtec_ad")
+    ap.add_argument("--data_root", default="data/mvtec_anomaly_detection")
     ap.add_argument("--load_dir",  default="checkpoints/bottle")
     ap.add_argument("--img_size",  type=int, default=224)
     ap.add_argument("--feat_size", type=int, default=56)

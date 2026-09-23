@@ -475,7 +475,7 @@ if __name__ == "__main__":
         description="Simulação de concept drift controlado sobre MVTec AD"
     )
     parser.add_argument("--category",      default="bottle")
-    parser.add_argument("--data_root",     default="data/mvtec_ad")
+    parser.add_argument("--data_root",     default="data/mvtec_anomaly_detection")
     parser.add_argument("--backbone",      default="resnet18",
                         choices=["resnet18", "mobilenet_v2"])
     parser.add_argument("--img_size",      type=int, default=224)

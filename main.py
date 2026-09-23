@@ -11,20 +11,20 @@ Example usage:
   # Train on bottle category
   python main.py train \
       --category bottle \
-      --data_root data/mvtec_ad \
+      --data_root data/mvtec_anomaly_detection \
       --save_dir checkpoints/bottle
 
   # Infer on test images
   python main.py infer \
       --category bottle \
-      --data_root data/mvtec_ad \
+      --data_root data/mvtec_anomaly_detection \
       --load_dir checkpoints/bottle \
       --results_csv results/bottle_results.csv
 
   # Train + Infer in one shot
   python main.py run \
       --category bottle \
-      --data_root data/mvtec_ad \
+      --data_root data/mvtec_anomaly_detection \
       --save_dir checkpoints/bottle \
       --results_csv results/bottle_results.csv
 """
@@ -179,7 +179,7 @@ def cmd_run(args):
 def build_parser() -> argparse.ArgumentParser:
     parent = argparse.ArgumentParser(add_help=False)
     parent.add_argument("--category",    default="bottle", help="MVTec category name")
-    parent.add_argument("--data_root",   default="data\\mvtec_anomaly_detection")
+    parent.add_argument("--data_root",   default="data/mvtec_anomaly_detection")
     parent.add_argument("--backbone",    default="resnet18", choices=["resnet18", "mobilenet_v2"])
     parent.add_argument("--img_size",    type=int, default=224)
     parent.add_argument("--feat_size",   type=int, default=56,
