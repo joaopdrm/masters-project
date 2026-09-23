@@ -136,12 +136,41 @@ def cmd_infer(args):
 
 def cmd_run(args):
     """Train + infer in one shot."""
-    args.save_dir = args.save_dir or f"checkpoints/{args.category}"
-    args.load_dir = args.save_dir
-    cmd_train(args)
-    print()
-    return cmd_infer(args)
+    categories = args.category.split(",")
+    for category in categories:
+        print(f"\n[main] Running {category}...")
+        train_args = argparse.Namespace(
+            command="train",
+            category=category,
+            data_root=args.data_root,
+            save_dir=os.path.join("checkpoints", category),
+            cuda=getattr(args, "cuda", False),
+            backbone=getattr(args, "backbone", "resnet18"),
+            img_size=getattr(args, "img_size", 224),
+            feat_size=getattr(args, "feat_size", 56),
+            reduce_dim=getattr(args, "reduce_dim", 100),
+            proj_dim=getattr(args, "proj_dim", 32),
+            window_size=getattr(args, "window_size", 30),
+            adapt_every=getattr(args, "adapt_every", 10),
+        )
+        dispatch[train_args.command](train_args)
 
+        infer_args = argparse.Namespace(
+            command="infer",
+            category=category,
+            data_root=args.data_root,
+            load_dir=os.path.join("checkpoints", category),
+            results_csv=os.path.join("results", category, f"{category}_results.csv"),
+            cuda=getattr(args, "cuda", False),
+            backbone=getattr(args, "backbone", "resnet18"),
+            img_size=getattr(args, "img_size", 224),
+            feat_size=getattr(args, "feat_size", 56),
+            reduce_dim=getattr(args, "reduce_dim", 100),
+            proj_dim=getattr(args, "proj_dim", 32),
+            window_size=getattr(args, "window_size", 30),
+            adapt_every=getattr(args, "adapt_every", 10),
+        )
+        dispatch[infer_args.command](infer_args)
 
 # ──────────────────────────────────────────────
 # Argument parser
@@ -150,7 +179,7 @@ def cmd_run(args):
 def build_parser() -> argparse.ArgumentParser:
     parent = argparse.ArgumentParser(add_help=False)
     parent.add_argument("--category",    default="bottle", help="MVTec category name")
-    parent.add_argument("--data_root",   default="data/mvtec_ad")
+    parent.add_argument("--data_root",   default="data\\mvtec_anomaly_detection")
     parent.add_argument("--backbone",    default="resnet18", choices=["resnet18", "mobilenet_v2"])
     parent.add_argument("--img_size",    type=int, default=224)
     parent.add_argument("--feat_size",   type=int, default=56,
