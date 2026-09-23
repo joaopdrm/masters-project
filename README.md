@@ -1,9 +1,114 @@
-# Edge AI — Detecção de Anomalias e Concept Drift Industrial
+# Identificação sem rótulos da natureza de desvios de conceito em inspeção visual industrial
 
-> **Projeto de mestrado** — Sistema de inspeção visual inteligente para dispositivos de borda (Edge AI).  
-> Combina detecção de anomalias baseada em distribuição estatística (PaDiM) com detecção de *concept drift* sem rótulos via mapas de características intermediárias de uma CNN, e adaptação parcial do modelo orientada por *outliers*.
+> **Dissertação de mestrado**: Programa de Pós-Graduação *Stricto Sensu* em Modelagem Computacional e Tecnologia Industrial, SENAI CIMATEC.
+> Autor: João Pedro Rezende Marcelino. Orientador: Prof. Dr. Aloísio Santos Nascimento Filho.
+
+O projeto reutiliza o aparato estatístico do PaDiM (Gaussianas multivariadas e distância de Mahalanobis sobre características de uma CNN congelada) em dois níveis: por posição espacial, para detectar anomalias, e por camada intermediária, para caracterizar desvios de conceito sem rótulos. No escopo atual da dissertação (versão 3), a distância de cada camada é dividida pelo percentil 99 das distâncias da referência normal, e a camada com a maior razão indica a natureza da perturbação: `layer1` aponta perturbação fotométrica; `layer2` e `layer3`, geométrica. A regra de alarme por janela e o adaptador leve continuam no código como base para os trabalhos futuros.
+
+- A dissertação e os demais documentos do mestrado ficam em `descricao/`, pasta mantida só na cópia local, fora do repositório.
+- Tudo roda em CPU; a GPU é opcional (`--cuda`).
+
+## Estrutura do repositório
+
+```
+masters-project/
+├── padim_drift/               núcleo do método (pacote Python)
+│   ├── feature_extractor.py       ResNet18/MobileNetV2 congelada com forward hooks
+│   ├── padim_model.py             PaDiM: Gaussianas por posição espacial
+│   ├── drift_detector.py          uma Gaussiana por camada, distância de Mahalanobis
+│   ├── trainer_finetune.py        adaptador leve com EWC
+│   └── inference_pipeline.py      integra os componentes acima
+├── main.py                    CLI: train / infer / run
+├── experimentos/              scripts que geram os resultados
+├── descricao/                 dissertação e documentos do mestrado (só na cópia local)
+├── requirements.txt           dependências
+├── requirements-lock.txt      versões exatas do ambiente dos experimentos
+└── pyproject.toml             instalação do pacote padim_drift
+```
+
+Ficam fora do controle de versão: `data/` (conjuntos de dados), `checkpoints/` (modelos treinados), `results/` (CSVs e logs gerados), `descricao/` (textos da dissertação), `env/` e `third_party/`.
+
+### Scripts de `experimentos/`
+
+| Script | Função |
+|---|---|
+| `eval_comparacao_homogenea.py` | Protocolo das versões 2 e 3: referência em 70% do train/good, avaliação na reserva, distâncias por camada para cada imagem |
+| `agrega_comparacao_homogenea.py` | Agrega as 27 categorias em `results/comparacao_homogenea_*.csv` |
+| `eval_semantic_drift.py` | Teste semântico: imagens normais de outras categorias |
+| `prepare_visa.py` | Converte o VisA para a estrutura de pastas do MVTec AD |
+| `simulate_drift.py` | Perturbações sintéticas (`DriftStream`, `apply_drift`) e simulação por categoria |
+| `test_drift.py` | Usa os defeitos do MVTec AD como mudança de distribuição |
+| `analise_camadas.py`, `eval_type_identification.py` | Dominância por camada no protocolo inicial |
+| `eval_adaptation_recovery.py` | Efeito do adaptador sobre o desvio, as imagens normais e os defeitos |
+| `baseline_traditional.py`, `baseline_neural.py`, `baseline_driftlens.py` | Detectores de comparação do protocolo inicial |
+| `run_extra_categories.py`, `run_visa_categories.py`, `run_all_categories.py` | Execução em lote do protocolo inicial |
+| `eval_auroc.py` | AUROC e AP por imagem a partir do CSV de `main.py infer` |
+| `gerar_post_linkedin.py` | Figuras e texto de divulgação |
+
+Os scripts do protocolo inicial têm falhas documentadas na nota de revisão da versão 2 da dissertação (imagens de treino no fluxo, janelas diferentes entre categorias). Para resultados novos, use `eval_comparacao_homogenea.py`.
+
+## Início rápido
+
+### Instalação
+
+```bash
+python -m venv env
+env\Scripts\activate                       # Windows (Linux/macOS: source env/bin/activate)
+pip install -r requirements.txt
+pip install -e .                           # instala o pacote padim_drift em modo editável
+python -m padim_drift.feature_extractor    # teste: imprime torch.Size([1, 448, 56, 56])
+```
+
+O DriftLens oficial, usado só na comparação entre detectores, não é instalável pelo pip. Clone o repositório dos autores:
+
+```bash
+git clone https://github.com/grecosalvatore/drift-lens third_party/drift-lens
+cd third_party/drift-lens && git checkout 0b7b943
+```
+
+### Dados
+
+- **MVTec AD** em `data/mvtec_anomaly_detection/<categoria>/{train/good,test/<tipo>}` ([download](https://www.mvtec.com/company/research/datasets/mvtec-ad)).
+- **VisA**: extraia `VisA_20220922.tar` em `data/VisA_20220922` e rode `python experimentos/prepare_visa.py`, que gera `data/visa_mvtec`.
+
+### Reproduzir os resultados da dissertação (versão 3)
+
+Todos os comandos partem da raiz do repositório.
+
+```bash
+# uma execução por categoria do MVTec AD (15 no total, cerca de 2 min cada em CPU)
+python experimentos/eval_comparacao_homogenea.py --category bottle
+
+# uma execução por categoria do VisA (12 no total)
+python experimentos/eval_comparacao_homogenea.py --category candle --data_root data/visa_mvtec \
+    --out_dir results/visa/candle --save_dir checkpoints/visa/homogeneo/candle --no_classic
+
+python experimentos/agrega_comparacao_homogenea.py
+
+python experimentos/eval_semantic_drift.py --ckpt_root checkpoints/homogeneo \
+    --bases bottle cable capsule carpet grid hazelnut leather metal_nut pill screw tile toothbrush transistor wood zipper \
+    --out_csv results/semantic_drift_homogeneo.csv
+```
+
+### Montar a dissertação (versão 3)
+
+Requer a pasta `descricao/`, que não está no repositório, o [pandoc](https://pandoc.org) e, para exportar o PDF, o Microsoft Word.
+
+```bash
+python descricao/v3/build_ref_v3.py
+python descricao/v3/build_figuras_v3.py
+python descricao/v3/gera_tabelas_v3.py
+python descricao/v3/build_dissertacao_v3.py
+cd descricao && pandoc v3/dissertacao_mcti_v3.md -o v3/dissertacao_mcti_v3.docx --reference-doc=v3/ref_abnt_v3.docx --resource-path=. && cd ..
+python descricao/v3/pos_processa_v3.py
+powershell -ExecutionPolicy Bypass -File descricao/v3/exporta_pdf_v3.ps1
+```
 
 ---
+
+# Documentação técnica
+
+As seções abaixo descrevem o código do pacote `padim_drift`, incluindo a regra de alarme e o adaptador, que ficaram fora do escopo da versão 3 da dissertação.
 
 ## Índice
 
@@ -152,6 +257,8 @@ O PaDiM com ResNet18 é ordens de magnitude mais leve que métodos baseados em t
 ---
 
 ## 5. Módulos em detalhe
+
+Os cinco módulos ficam no pacote `padim_drift/`; importe-os como `from padim_drift.drift_detector import DriftDetector`.
 
 ### 5.1 `feature_extractor.py`
 
@@ -466,22 +573,7 @@ A adaptação é executada a cada `adapt_every` eventos de drift (padrão: 10) �
 
 ## 6. Instalação
 
-```bash
-# 1. Criar e ativar ambiente virtual
-python3 -m venv .venv
-source .venv/bin/activate          # Linux / macOS
-# .venv\Scripts\activate           # Windows
-
-# 2. Instalar dependências
-pip install torch torchvision pillow numpy tqdm
-
-# 3. Opcional: para gráficos e simulação de drift
-pip install matplotlib
-
-# 4. Verificar instalação
-python feature_extractor.py
-# Saída esperada: [FeatureExtractor] Output shape: torch.Size([1, 448, 56, 56])
-```
+Veja [Início rápido](#início-rápido). Em resumo: `pip install -r requirements.txt` seguido de `pip install -e .` na raiz do repositório. Para conferir, `python -m padim_drift.feature_extractor` deve imprimir `[FeatureExtractor] Output shape: torch.Size([1, 448, 56, 56])`.
 
 ---
 
@@ -495,7 +587,7 @@ Estrutura de diretórios esperada após download e extração:
 
 ```
 data/
-└── mvtec_ad/
+└── mvtec_anomaly_detection/
     ├── bottle/
     │   ├── train/
     │   │   └── good/                ← 209 imagens normais (usado no treino)
@@ -602,12 +694,12 @@ ResNet18 forward (único)
 ```bash
 python main.py train \
     --category bottle \
-    --data_root data/mvtec_ad \
+    --data_root data/mvtec_anomaly_detection \
     --save_dir checkpoints/bottle
 ```
 
 **O que o comando faz internamente:**
-1. Carrega as 209 imagens de `data/mvtec_ad/bottle/train/good/`
+1. Carrega as 209 imagens de `data/mvtec_anomaly_detection/bottle/train/good/`
 2. Para cada imagem: extrai features das 3 camadas concatenadas (PaDiM) e por camada (DriftDetector)
 3. Ajusta 3136 Gaussianas multivariadas para o PaDiM (leva ~2 min em CPU)
 4. Ajusta 3 Gaussianas de imagem para o DriftDetector (instantâneo)
@@ -616,7 +708,7 @@ python main.py train \
 
 **Saída esperada:**
 ```
-[Pipeline] Training on 209 images from data/mvtec_ad/bottle/train/good
+[Pipeline] Training on 209 images from data/mvtec_anomaly_detection/bottle/train/good
   [DriftDetector] layer1 (textura/iluminacao): Gaussiana ajustada, N=209, D=32
   [DriftDetector] layer2 (estrutura/geometria): Gaussiana ajustada, N=209, D=32
   [DriftDetector] layer3 (semantica/padrao): Gaussiana ajustada, N=209, D=32
@@ -634,7 +726,7 @@ Fitting Gaussians: 100%|████████| 7/7 [00:18<00:00]
 ```bash
 python main.py infer \
     --category bottle \
-    --data_root data/mvtec_ad \
+    --data_root data/mvtec_anomaly_detection \
     --load_dir checkpoints/bottle \
     --results_csv results/bottle_results.csv
 ```
@@ -668,7 +760,7 @@ python main.py infer \
 ```bash
 python main.py run \
     --category bottle \
-    --data_root data/mvtec_ad \
+    --data_root data/mvtec_anomaly_detection \
     --save_dir checkpoints/bottle \
     --results_csv results/bottle_results.csv
 ```
@@ -678,9 +770,9 @@ python main.py run \
 ### Testar a detecção de drift com dados reais do MVTec
 
 ```bash
-python test_drift.py \
+python experimentos/test_drift.py \
     --category bottle \
-    --data_root data/mvtec_ad \
+    --data_root data/mvtec_anomaly_detection \
     --window_size 5 \
     --max_per_defect 20 \
     --plot
@@ -719,14 +811,14 @@ Este script usa as imagens defeituosas do MVTec como proxy para mudança de dist
 ## 10. Simulação de drift industrial
 
 ```bash
-python simulate_drift.py \
+python experimentos/simulate_drift.py \
     --category bottle \
-    --data_root data/mvtec_ad \
+    --data_root data/mvtec_anomaly_detection \
     --drift_types illumination blur noise rotation darkening combined \
     --imgs_per_phase 20 \
     --window_size 8 \
     --plot \
-    --results_csv results/drift_simulation.csv
+    --results_csv results/bottle/drift_simulation_bottle.csv
 ```
 
 ### O que são as fases do stream
@@ -761,41 +853,19 @@ Quando a curva de uma camada sobe acima da linha vermelha numa fase, significa q
 
 ## 11. Resultados experimentais
 
-Todos os resultados são da categoria `bottle` do MVTec, com 30 imagens por fase, janela=10, limiar calibrado automaticamente em 0.50.
+Os resultados válidos são os da versão 3 da dissertação, obtidos com `experimentos/eval_comparacao_homogenea.py` nas 15 categorias do MVTec AD e nas 12 do VisA, com uma única configuração e imagens de avaliação separadas das de calibração. Em resumo:
 
-### Detecção por fase — taxa de drift (%)
+| Indicador | MVTec AD | VisA |
+|---|---|---|
+| `layer1` dominante nas perturbações fotométricas (combinações categoria × tipo) | 98,7% | 90,0% |
+| `layer1` dominante na rotação | 33,3% | 16,7% |
+| Acerto da natureza da perturbação por imagem, desvio severo | 91,5% | 90,2% |
+| Acurácia balanceada, desvio severo (classificador trivial: 50%) | 80,6% | 89,5% |
+| Acurácia balanceada na fase leve quando alguma camada passa do seu percentil 99 | 88,2% | 83,6% |
 
-| Tipo | Normal | Leve (α=0.3) | Médio (α=0.6) | Severo (α=1.0) |
-|------|--------|-------------|--------------|----------------|
-| illumination | **0%** | 97% | 100% | 100% |
-| darkening    | **0%** | 100% | 100% | 100% |
-| noise        | **0%** | 100% | 100% | 100% |
-| rotation     | **0%** | 100% | 100% | 100% |
-| blur         | **0%** | 0%   | 90%  | 100% |
-| combined     | **0%** | 100% | 100% | 100% |
+No teste semântico (imagens normais de outras categorias), a `layer3` dominou em apenas 9,4% das imagens, o que refuta a leitura ingênua de que a camada mais profunda sinaliza mudança semântica.
 
-**Zero falsos positivos** em todas as condições normais. O `blur` é mais gradual por natureza — desfoque suave não altera significativamente os gradientes de baixo nível até certa intensidade.
-
-### Sensibilidade por camada (ratio média drift_severo ÷ média normal)
-
-| Tipo | layer1 (textura) | layer2 (estrutura) | layer3 (semântica) | Camada líder |
-|------|:---:|:---:|:---:|---|
-| noise        | **27.2×** | 8.5× | 6.8× | layer1 |
-| darkening    | **11.7×** | 6.3× | 3.6× | layer1 |
-| illumination | **8.9×**  | 4.2× | 4.0× | layer1 |
-| rotation     | **7.7×**  | 3.1× | 2.4× | layer1 |
-| blur         | **4.6×**  | 2.4× | 1.6× | layer1 |
-| combined     | **11.6×** | 4.4× | 3.8× | layer1 |
-
-> **Conclusão experimental:** A `layer1` é consistentemente a primeira a detectar qualquer tipo de drift visual, com uma sensibilidade **4 a 27 vezes superior** ao estado normal. Isso confirma empiricamente a hipótese de Li et al. (2024): as camadas intermediárias iniciais capturam mudanças de distribuição dos dados de entrada antes que as camadas finais sejam afetadas.
-
-### Importância para a dissertação
-
-Este resultado é evidência direta que suporta a afirmação da introdução:
-
-> *"Li et al. (2024) propõem o uso de mapas de características intermediárias, que capturam informações mais ricas e são sensíveis a mudanças sutis nos dados de entrada **antes que a precisão final seja comprometida**."*
-
-No experimento com `illumination` a α=0.3 (drift leve, imagem visualmente quase idêntica à original), o sistema já detecta 97% dos eventos de drift — bem antes que qualquer métrica de precisão final seria comprometida.
+As tabelas que ocupavam esta seção vinham do protocolo inicial, em que as imagens normais do fluxo eram as próprias imagens de treino e o 0% de falsos positivos era estrutural. Elas continuam no histórico do repositório, e a nota de revisão da versão 2 da dissertação explica as correções.
 
 ---
 
@@ -810,7 +880,6 @@ No experimento com `illumination` a α=0.3 (drift leve, imagem visualmente quase
 | `--proj_dim` | `32` | Dimensão da projeção por camada no DriftDetector |
 | `--window_size` | `30` | Tamanho da janela deslizante. Menor = detecta drift mais rápido mas mais falsos positivos |
 | `--adapt_every` | `10` | Executar adaptação após cada N eventos de drift |
-| `--adapt_top_k` | `20` | Número de outliers usados no fine-tuning |
 | `--cuda` | off | Usar GPU se disponível |
 
 ---
@@ -828,7 +897,7 @@ python main.py run \
     --proj_dim 16 \
     --window_size 20 \
     --cuda \
-    --data_root data/mvtec_ad
+    --data_root data/mvtec_anomaly_detection
 ```
 
 ### Raspberry Pi 4 / CPU-only
@@ -841,7 +910,7 @@ python main.py run \
     --reduce_dim 50 \
     --proj_dim 16 \
     --window_size 20 \
-    --data_root data/mvtec_ad
+    --data_root data/mvtec_anomaly_detection
 ```
 
 ### Tabela de trade-offs
