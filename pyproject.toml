@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "padim-drift"
+version = "0.3.0"
+description = "Identificação sem rótulos da natureza de desvios de conceito em inspeção visual industrial por camadas intermediárias de redes convolucionais"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "João Pedro Rezende Marcelino" }]
+# Dependências mínimas do pacote padim_drift. O ambiente completo dos
+# experimentos (baselines, gráficos, VisA) está em requirements.txt.
+dependencies = [
+    "torch",
+    "torchvision",
+    "numpy",
+    "tqdm",
+    "Pillow",
+]
+
+[tool.setuptools]
+packages = ["padim_drift"]

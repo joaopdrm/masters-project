@@ -13,8 +13,8 @@ O teste valida que o sistema detecta mudança de distribuição nos mapas de
 features intermediários ANTES de qualquer predição de anomalia.
 
 Uso:
-    python test_drift.py --category bottle --data_root data/mvtec_ad
-    python test_drift.py --category bottle --data_root data/mvtec_ad --plot
+    python experimentos/test_drift.py --category bottle --data_root data/mvtec_anomaly_detection
+    python experimentos/test_drift.py --category bottle --data_root data/mvtec_anomaly_detection --plot
 """
 
 import argparse
@@ -25,8 +25,8 @@ from typing import Dict, List
 import numpy as np
 import torch
 
-from feature_extractor import FeatureExtractor, get_transform
-from drift_detector import DriftDetector, DriftResult
+from padim_drift.feature_extractor import FeatureExtractor, get_transform
+from padim_drift.drift_detector import DriftDetector, DriftResult
 from PIL import Image
 
 

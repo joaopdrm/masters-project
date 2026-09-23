@@ -228,7 +228,7 @@ class PaDiMModel:
 # ──────────────────────────────────────────────
 
 if __name__ == "__main__":
-    from feature_extractor import FeatureExtractor
+    from .feature_extractor import FeatureExtractor
 
     extractor = FeatureExtractor(backbone_name="resnet18", output_size=(56, 56))
     model = PaDiMModel(n_channels=extractor.total_channels, reduce_dim=100)

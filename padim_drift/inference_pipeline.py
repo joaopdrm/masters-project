@@ -34,10 +34,10 @@ import torch.nn.functional as F
 from PIL import Image
 from torchvision import transforms
 
-from feature_extractor import FeatureExtractor, get_transform
-from padim_model import PaDiMModel
-from drift_detector import DriftDetector, DriftResult
-from trainer_finetune import PartialFineTuner
+from .feature_extractor import FeatureExtractor, get_transform
+from .padim_model import PaDiMModel
+from .drift_detector import DriftDetector, DriftResult
+from .trainer_finetune import PartialFineTuner
 
 
 # ──────────────────────────────────────────────

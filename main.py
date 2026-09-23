@@ -36,7 +36,7 @@ from pathlib import Path
 
 import torch
 
-from inference_pipeline import InferencePipeline
+from padim_drift.inference_pipeline import InferencePipeline
 
 
 # ──────────────────────────────────────────────

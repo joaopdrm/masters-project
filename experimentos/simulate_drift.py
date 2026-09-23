@@ -36,8 +36,8 @@ Hipótese verificada:
   - layer3 (semântica) dispara em drift severo/combined
 
 Uso:
-  python simulate_drift.py --category bottle --data_root data/mvtec_ad --plot
-  python simulate_drift.py --category bottle --drift_types illumination blur noise
+  python experimentos/simulate_drift.py --category bottle --data_root data/mvtec_anomaly_detection --plot
+  python experimentos/simulate_drift.py --category bottle --drift_types illumination blur noise
 """
 
 import argparse
@@ -54,8 +54,8 @@ from torchvision import transforms
 # Permitir carregar imagens truncadas (dataset MVTec tem alguns ficheiros danificados)
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
-from feature_extractor import FeatureExtractor, get_transform
-from drift_detector import DriftDetector, DriftResult
+from padim_drift.feature_extractor import FeatureExtractor, get_transform
+from padim_drift.drift_detector import DriftDetector, DriftResult
 
 
 # ──────────────────────────────────────────────
