@@ -1,0 +1,10 @@
+# Finais de linha: LF no repositório, conversão automática na cópia de trabalho
+* text=auto
+*.ps1 text eol=crlf
+
+# Binários (sem diff nem conversão de fim de linha)
+*.pdf binary
+*.docx binary
+*.doc binary
+*.pptx binary
+*.png binary
