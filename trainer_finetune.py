@@ -174,6 +174,7 @@ class PartialFineTuner:
         self,
         outlier_vecs: List[torch.Tensor],
         ref_mean: torch.Tensor,
+        normal_vecs: Optional[List[torch.Tensor]] = None,
         verbose: bool = True,
     ):
         """
@@ -183,6 +184,12 @@ class PartialFineTuner:
         Args:
             outlier_vecs: list of (D,) tensors from DriftDetector.
             ref_mean:     (D,) reference mean vector from DriftDetector.
+            normal_vecs:  list of (D,) NORMAL reference vectors used to
+                          estimate the Fisher information (the domain to
+                          PRESERVE, per Kirkpatrick et al. 2017). When
+                          omitted, falls back to computing Fisher over the
+                          outlier vectors — the previous (inverted) recipe,
+                          kept only for backward compatibility.
         """
         if not outlier_vecs:
             print("[FineTuner] No outlier vectors — skipping adaptation.")
@@ -195,7 +202,15 @@ class PartialFineTuner:
         if self.ewc_lambda > 0:
             if self._ewc is None:
                 self._ewc = EWCPenalty(self.adapter, ewc_lambda=self.ewc_lambda)
-            self._ewc.compute_fisher(self.adapter, data, device=self.device)
+            if normal_vecs:
+                fisher_data = [v.to(self.device) for v in normal_vecs]
+            else:
+                fisher_data = data
+                if verbose:
+                    print("[FineTuner] WARN: Fisher computed over outlier "
+                          "vectors (no normal_vecs given) — protects the "
+                          "wrong domain; pass normal reference vectors.")
+            self._ewc.compute_fisher(self.adapter, fisher_data, device=self.device)
             # Update the reference weights AFTER Fisher computation
             for name, param in self.adapter.named_parameters():
                 if param.requires_grad:

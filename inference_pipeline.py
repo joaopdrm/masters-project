@@ -259,7 +259,14 @@ class InferencePipeline:
         anomaly_score = float(score_map.max().item())
 
         # ── Drift detection por camada intermediária ──────────
-        drift_result = self.detector.update(per_layer_feat)
+        # Aplica o adapter (treinado em _run_adaptation) na camada mais
+        # semântica antes do Mahalanobis, para que a adaptação de fato
+        # influencie o score em vez de apenas resetar a janela.
+        drift_result = self.detector.update(
+            per_layer_feat,
+            adapter=self.finetuner.apply_adapter,
+            adapter_layer=self.detector.layer_names[-1],
+        )
 
         adapted = False
         if drift_result.is_drift:
@@ -309,11 +316,21 @@ class InferencePipeline:
 
         # ref_mean: média da camada mais semântica
         primary_layer = self.detector.layer_names[-1]
-        ref_mean = self.detector.gaussians[primary_layer].mean
+        gaussian = self.detector.gaussians[primary_layer]
+        ref_mean = gaussian.mean
+
+        # Vetores normais para o Fisher do EWC (domínio a preservar).
+        # A camada primária é o último bloco do concat armazenado em
+        # _train_features, logo corresponde aos últimos n_channels canais.
+        normal_vecs = [
+            gaussian._gap_project(f[:, -gaussian.n_channels:]).squeeze(0)
+            for f in self._train_features[:50]
+        ]
 
         self.finetuner.adapt(
             outlier_vecs=outlier_vecs,
             ref_mean=ref_mean,
+            normal_vecs=normal_vecs,
             verbose=verbose,
         )
 

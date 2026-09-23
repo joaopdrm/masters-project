@@ -36,7 +36,7 @@ Drift = janela deslizante do score combinado > limiar calibrado.
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -130,8 +130,17 @@ class LayerGaussian:
 
     def mahalanobis(self, feature_map: torch.Tensor) -> float:
         """Distância de Mahalanobis entre feature_map e a distribuição de treino."""
-        assert self.mean is not None, "Chamar fit() antes de mahalanobis()."
-        vec = self._gap_project(feature_map).to(self.device)  # (1, D)
+        vec = self._gap_project(feature_map)
+        return self.mahalanobis_from_vector(vec)
+
+    def mahalanobis_from_vector(self, vec: torch.Tensor) -> float:
+        """Distância de Mahalanobis a partir de um vetor já projetado (1, D).
+
+        Permite calcular a distância sobre um vetor transformado (ex.: pelo
+        adapter do PartialFineTuner) sem refazer GAP + projeção aleatória.
+        """
+        assert self.mean is not None, "Chamar fit() antes de mahalanobis_from_vector()."
+        vec = vec.to(self.device)                              # (1, D)
         diff = vec - self.mean                                 # (1, D)
         tmp = diff @ self.precision                            # (1, D)
         sq = (tmp * diff).sum().clamp(min=0)
@@ -316,13 +325,25 @@ class DriftDetector:
     # Inferência online (1 imagem por vez)
     # ──────────────────────────────────────────
 
-    def update(self, per_layer_feat: Dict[str, torch.Tensor]) -> DriftResult:
+    def update(
+        self,
+        per_layer_feat: Dict[str, torch.Tensor],
+        adapter: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
+        adapter_layer: Optional[str] = None,
+    ) -> DriftResult:
         """
         Processa uma imagem e retorna o resultado de drift.
 
         Args:
             per_layer_feat: {layer_name: (1, C, H, W)}
                             Saída de FeatureExtractor.extract_per_layer()
+            adapter:        função opcional (ex.: PartialFineTuner.apply_adapter)
+                            aplicada ao vetor projetado de `adapter_layer` antes
+                            do cálculo da distância de Mahalanobis dessa camada.
+                            Sem efeito nas demais camadas.
+            adapter_layer:  camada à qual `adapter` se aplica — normalmente a
+                            mesma usada em get_top_outliers_combined() para
+                            treinar o adapter (layer_names[-1]).
 
         Returns:
             DriftResult com distâncias por camada, score combinado, drift flag.
@@ -332,17 +353,15 @@ class DriftDetector:
         # Distância de Mahalanobis por camada
         layer_dists: Dict[str, float] = {}
         for layer_name in self.layer_names:
-            d = self.gaussians[layer_name].mahalanobis(per_layer_feat[layer_name])
+            gaussian = self.gaussians[layer_name]
+            vec = gaussian._gap_project(per_layer_feat[layer_name])
+            if adapter is not None and layer_name == adapter_layer:
+                vec = adapter(vec)
+            d = gaussian.mahalanobis_from_vector(vec)
             layer_dists[layer_name] = d
             # Armazenar outlier se distância elevada
             if d > self.drift_threshold:
-                vec = (
-                    self.gaussians[layer_name]
-                    ._gap_project(per_layer_feat[layer_name])
-                    .squeeze(0)
-                    .cpu()
-                )
-                self._store_outlier(layer_name, d, vec)
+                self._store_outlier(layer_name, d, vec.squeeze(0).detach().cpu())
 
         # Score combinado (média ponderada)
         combined = sum(
