@@ -35,6 +35,7 @@ Ficam fora do controle de versão: `data/` (conjuntos de dados), `checkpoints/` 
 | `eval_comparacao_homogenea.py` | Protocolo das versões 2 e 3: referência em 70% do train/good, avaliação na reserva, distâncias por camada para cada imagem |
 | `agrega_comparacao_homogenea.py` | Agrega as 27 categorias em `results/comparacao_homogenea_*.csv` |
 | `eval_semantic_drift.py` | Teste semântico: imagens normais de outras categorias |
+| `mede_custo.py` | Tempo por imagem de cada etapa e memória dos dois ramos, em CPU |
 | `prepare_visa.py` | Converte o VisA para a estrutura de pastas do MVTec AD |
 | `simulate_drift.py` | Perturbações sintéticas (`DriftStream`, `apply_drift`) e simulação por categoria |
 | `test_drift.py` | Usa os defeitos do MVTec AD como mudança de distribuição |
@@ -88,6 +89,9 @@ python experimentos/agrega_comparacao_homogenea.py
 python experimentos/eval_semantic_drift.py --ckpt_root checkpoints/homogeneo \
     --bases bottle cable capsule carpet grid hazelnut leather metal_nut pill screw tile toothbrush transistor wood zipper \
     --out_csv results/semantic_drift_homogeneo.csv
+
+# custo computacional por imagem, em CPU (usa os modelos salvos em checkpoints/homogeneo/bottle)
+python experimentos/mede_custo.py --category bottle
 ```
 
 ### Montar a dissertação (versão 3)
