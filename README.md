@@ -5,7 +5,7 @@
 
 O projeto reutiliza o aparato estatístico do PaDiM (Gaussianas multivariadas e distância de Mahalanobis sobre características de uma CNN congelada) em dois níveis: por posição espacial, para detectar anomalias, e por camada intermediária, para caracterizar desvios de conceito sem rótulos. No escopo atual da dissertação (versão 3), a distância de cada camada é dividida pelo percentil 99 das distâncias da referência normal, e a camada com a maior razão indica a natureza da perturbação: `layer1` aponta perturbação fotométrica; `layer2` e `layer3`, geométrica. A regra de alarme por janela e o adaptador leve continuam no código como base para os trabalhos futuros.
 
-- A dissertação e os demais documentos do mestrado ficam em `descricao/`, pasta mantida só na cópia local, fora do repositório.
+- A dissertação e os demais documentos do mestrado ficam em `descricao/`, pasta mantida só na cópia local. Do repositório fazem parte apenas os dois scripts que geram as tabelas e as figuras da versão 3 a partir dos CSVs de `results/`.
 - Tudo roda em CPU; a GPU é opcional (`--cuda`).
 
 ## Estrutura do repositório
@@ -20,13 +20,13 @@ masters-project/
 │   └── inference_pipeline.py      integra os componentes acima
 ├── main.py                    CLI: train / infer / run
 ├── experimentos/              scripts que geram os resultados
-├── descricao/                 dissertação e documentos do mestrado (só na cópia local)
+├── descricao/v3/              scripts das tabelas e figuras da dissertação (o resto da pasta fica só na cópia local)
 ├── requirements.txt           dependências
 ├── requirements-lock.txt      versões exatas do ambiente dos experimentos
 └── pyproject.toml             instalação do pacote padim_drift
 ```
 
-Ficam fora do controle de versão: `data/` (conjuntos de dados), `checkpoints/` (modelos treinados), `results/` (CSVs e logs gerados), `descricao/` (textos da dissertação), `env/` e `third_party/`.
+Ficam fora do controle de versão: `data/` (conjuntos de dados), `checkpoints/` (modelos treinados), `results/` (CSVs e logs gerados), `descricao/` (textos da dissertação; só os dois scripts de `descricao/v3/` são versionados), `env/` e `third_party/`.
 
 ### Scripts de `experimentos/`
 
@@ -92,7 +92,7 @@ python experimentos/eval_semantic_drift.py --ckpt_root checkpoints/homogeneo \
 
 ### Montar a dissertação (versão 3)
 
-Requer a pasta `descricao/`, que não está no repositório, o [pandoc](https://pandoc.org) e, para exportar o PDF, o Microsoft Word.
+As tabelas e as figuras saem dos CSVs de `results/` pelos dois scripts versionados (`descricao/v3/gera_tabelas_v3.py` e `descricao/v3/build_figuras_v3.py`). A montagem completa do documento requer o restante da pasta `descricao/`, que não está no repositório, o [pandoc](https://pandoc.org) e, para exportar o PDF, o Microsoft Word.
 
 ```bash
 python descricao/v3/build_ref_v3.py

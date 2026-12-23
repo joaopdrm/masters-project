@@ -57,5 +57,10 @@ Thumbs.db
 *.onnx
 *.engine
 
-# Textos da dissertação e documentos do mestrado (mantidos só na cópia local)
-/descricao/
+# Textos da dissertação e documentos do mestrado (mantidos só na cópia local),
+# exceto os dois scripts que geram as tabelas e as figuras da versão 3 a partir dos CSVs
+/descricao/*
+!/descricao/v3/
+/descricao/v3/*
+!/descricao/v3/gera_tabelas_v3.py
+!/descricao/v3/build_figuras_v3.py
